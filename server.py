@@ -45,16 +45,19 @@ class Handler(SimpleHTTPRequestHandler):
     timeout = 15
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(PUBLIC), **kwargs)
+        super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def send_head(self):
-        # Never serve directory listings, hidden files or links outside public/.
+        # Only the landing page and its public assets are served.
         path = Path(self.translate_path(self.path))
         if path.is_dir():
             path = path / "index.html"
         resolved = path.resolve()
-        if (not resolved.is_relative_to(PUBLIC) or not resolved.is_file()
-                or any(part.startswith(".") for part in resolved.relative_to(PUBLIC).parts)):
+        is_home = resolved == ROOT / "index.html"
+        is_public = resolved.is_relative_to(PUBLIC) and not any(
+            part.startswith(".") for part in resolved.relative_to(PUBLIC).parts
+        )
+        if not (is_home or is_public) or not resolved.is_file():
             self.send_error(404)
             return None
         return super().send_head()

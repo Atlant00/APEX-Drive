@@ -126,3 +126,37 @@
   .booking-contact {grid-template-columns: minmax(0,1fr);gap:8px}
   .booking .field > :is(select,input) {font-size: 16px}
 }
+.booking-note, .booking-feedback {
+  font-size: 14px;
+  color: #515154;
+  line-height: 1.5;
+}
+.booking-note {
+  padding-left: 12px;
+  border-left: 3px solid var(--orange);
+}
+.booking-feedback:empty {display: none}
+.booking textarea {
+  width: 100%;
+  border: 1px solid #dededd;
+  background: #f7f7f7;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.4;
+  color: inherit;
+  padding: 12px;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.booking-actions .btn {flex: 1 1 145px; padding: 0 12px}
+.booking-actions [data-copy]:not(:only-child) {background: #19191a}
+@media (max-width: 480px) {
+  .booking textarea {font-size: 16px}
+}

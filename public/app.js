@@ -36,7 +36,7 @@ function showModal(title, html) {
 function showService(i) {
   const item = services[i]
   showModal(item.name, `
-    <img class="photo" src="assets/service-${i}.webp" alt="">
+    <img class="photo" src="public/assets/service-${i}.webp" alt="">
     <p>${item.description}</p>
     <div class="rate"><strong>${startPrice(i)}</strong><span>${item.unit}</span></div>
     <button class="btn" data-book="${i}">Записаться онлайн ${arrow}</button>
@@ -47,7 +47,7 @@ services.forEach((service,i) => {
   select.add(new Option(service.name, i))
   $('.cards').insertAdjacentHTML('beforeend', `
   <button class="card" data-info="${i}">
-    <img src="assets/service-${i}.webp" alt="">
+    <img src="public/assets/service-${i}.webp" alt="">
     <span class="circle">${arrow}</span>
     <b>${service.name}</b><small>${startPrice(i)}</small>
   </button>`)

@@ -1,6 +1,8 @@
 function openBooking(serviceIndex = 0, details = '') {
-  showModal('Онлайн-запись', `
+  const draft = location.protocol === 'file:' || location.hostname.endsWith('.github.io')
+  showModal(draft ? 'Заявка на запись' : 'Онлайн-запись', `
     <form class="booking" id="booking">
+      ${draft ? '<div class="booking-note">Отправьте заявку мастеру. Время нужно подтвердить.</div>' : ''}
       <label class="field">Услуга
         <select name="service" required></select>
         <span class="booking-details" hidden></span>
@@ -8,6 +10,19 @@ function openBooking(serviceIndex = 0, details = '') {
       <label class="field">Дата визита
         <select name="date" required></select>
       </label>
+      ${draft ? `
+      <label class="field">Желаемое время (МСК)
+        <select name="time" required></select>
+      </label>
+      <label class="field">Текст заявки
+        <textarea readonly rows="5"></textarea>
+      </label>
+      <div class="booking-actions">
+        <button type="button" class="btn" data-copy>Скопировать</button>
+        ${typeof navigator.share === 'function' ? '<button type="button" class="btn" data-share>Поделиться</button>' : ''}
+      </div>
+      <div role="status" class="booking-feedback"></div>
+      ` : `
       <fieldset>
         <legend>Свободное время <span>МСК</span></legend>
         <div class="booking-slots" aria-live="polite"></div>
@@ -27,6 +42,7 @@ function openBooking(serviceIndex = 0, details = '') {
       </div>
       <div class="booking-error" role="alert"></div>
       <button type="submit" class="btn" disabled>Подтвердить запись</button>
+      `}
     </form>
   `)
   const form = document.getElementById('booking')
@@ -41,6 +57,7 @@ function openBooking(serviceIndex = 0, details = '') {
   hint.textContent = details
   service.onchange = () => { hint.hidden = !details || Number(service.value) !== initial }
   service.onchange()
+  const serviceTitle = () => services[service.value].name + (hint.hidden ? '' : ' · ' + details)
 
   const moscow = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'
@@ -56,6 +73,53 @@ function openBooking(serviceIndex = 0, details = '') {
     day.setUTCDate(day.getUTCDate() + 1)
   }
   if (Number(now.hour) >= 20) date.selectedIndex = 1
+
+  if (draft) {
+    const time = form.elements.time
+    const message = form.querySelector('textarea')
+    const feedback = form.querySelector('.booking-feedback')
+    const share = form.querySelector('[data-share]')
+    form.onsubmit = event => event.preventDefault()
+    if (Number(now.hour) >= 20) date.options[0].disabled = true
+    function updateText() {
+      const when = date.value.split('-').reverse().join('.')
+      message.value = `Здравствуйте! Хочу записаться в APEX на ${when} в ${time.value} МСК.\nУслуга: ${serviceTitle()}.\nПодтвердите, пожалуйста, время визита.`
+      feedback.textContent = ''
+    }
+    date.onchange = () => {
+      const previous = time.value
+      time.replaceChildren()
+      const start = date.selectedIndex === 0 ? Math.max(9, Number(now.hour) + 1) : 9
+      for (let hour = start; hour < 21; hour++) {
+        const slot = String(hour).padStart(2, '0') + ':00'
+        time.add(new Option(slot, slot, false, previous === slot))
+      }
+    }
+    date.onchange()
+    updateText()
+    form.onchange = updateText
+    form.querySelector('[data-copy]').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(message.value)
+        feedback.textContent = 'Текст скопирован. Отправьте его мастеру в мессенджере.'
+      } catch {
+        message.focus()
+        message.select()
+        message.setSelectionRange(0, message.value.length)
+        feedback.textContent = 'Скопируйте выделенный текст вручную и отправьте мастеру.'
+      }
+    }
+    if (share) share.onclick = async () => {
+      feedback.textContent = ''
+      try {
+        await navigator.share({ text: message.value })
+        feedback.textContent = 'Для записи дождитесь подтверждения мастера.'
+      } catch (err) {
+        feedback.textContent = err.name === 'AbortError' ? 'Отправка отменена.' : 'Скопируйте заявку и отправьте мастеру вручную.'
+      }
+    }
+    return
+  }
 
   let request = 0
   async function loadTimes(first = false) {
@@ -118,7 +182,7 @@ function openBooking(serviceIndex = 0, details = '') {
     }
     if (!form.reportValidity()) return
     const data = Object.fromEntries(new FormData(form))
-    data.service = services[service.value].name + (hint.hidden ? '' : ' · ' + details)
+    data.service = serviceTitle()
     const visit = date.selectedOptions[0].text
     const fields = Array.from(form.elements)
     fields.forEach(field => { field.disabled = true })
