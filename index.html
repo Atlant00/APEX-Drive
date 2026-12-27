@@ -9,10 +9,12 @@
 <link rel="icon" href="public/assets/icon.svg">
 <link rel="preload" as="font" href="public/assets/oswald.woff" type="font/woff" crossorigin>
 <link rel="preload" as="image" href="public/assets/wheel.webp">
-<link rel="stylesheet" href="public/style.css">
-<link rel="stylesheet" href="public/booking.css">
-<script src="public/booking.js" defer></script>
-<script src="public/app.js" defer></script>
+<link rel="stylesheet" href="public/style.css?v=3">
+<link rel="stylesheet" href="public/booking.css?v=3">
+<script src="public/booking.js?v=3" defer></script>
+<script src="public/app.js?v=3" defer></script>
+<link rel="stylesheet" href="public/studio.css?v=3">
+<script type="module" src="public/studio.js?v=3"></script>
 </head>
 <body id="top">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -33,7 +35,7 @@
 </defs></svg>
 <header><div class="wrap bar">
 <a class="logo" href="#top" aria-label="APEX на главную"><svg viewBox="0 0 208 38"><use href="#brand" width="208" height="38"/></svg></a>
-<nav id="menu"><a href="#services">Услуги и цены</a><a href="#calculator">Калькулятор</a><a href="#about">О центре</a><a href="#contacts">Контакты</a></nav>
+<nav id="menu"><a href="#services">Услуги и цены</a><a href="#studio">3D-обзор</a><a href="#calculator">Калькулятор</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a></nav>
 <a class="phone" href="tel:+74950000000" aria-label="Позвонить в APEX"><svg class="icon"><use href="#call"/></svg><span>+7 (495) 000-00-00</span></a>
 <button class="btn outline top-book" data-book>Записаться <svg class="icon"><use href="#arrow"/></svg></button>
 <button class="toggle" aria-expanded="false" aria-label="Меню" aria-controls="menu"><span></span><span></span></button>
@@ -68,11 +70,51 @@
 <li><svg class="icon"><use href="#shield"/></svg><span>Гарантия<small>30 дней на работы</small></span></li>
 <li><svg class="icon"><use href="#rim"/></svg><span>R13–R24<small>диаметры колёс</small></span></li>
 </ul>
+<a class="view3d" href="#studio"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7L12 2Zm0 10 9-5m-9 5L3 7m9 5v10"/></svg> Смотреть в 3D</a>
 </div>
 </section>
 <section class="wrap block" id="services">
 <div class="section-top"><h2>Услуги и цены</h2><button class="link" id="prices">Весь прайс-лист<svg class="icon"><use href="#arrow"/></svg></button></div>
 <div class="cards"></div>
+<div class="extras" aria-label="Другие услуги"></div>
+</section>
+<section id="studio" class="wrap block">
+<div class="section-top"><h2>Устройство колеса</h2><span class="mode-label">3D-обзор</span></div>
+<div class="bench">
+  <div class="model-tabs" role="group" aria-label="Что показать">
+    <button data-model="wheel" aria-pressed="true">Колесо</button>
+    <button data-model="tire">Шина</button>
+    <button data-model="rim">Диск</button>
+    <button data-model="brake">Тормоза</button>
+    <button data-model="camber">Развал</button>
+    <button data-model="toe">Схождение</button>
+  </div>
+  <div class="viewport">
+    <img id="poster" src="public/assets/complete.webp" alt="Колесо в сборе" loading="lazy">
+    <div class="simple" aria-hidden="true"><i></i><i></i></div>
+    <canvas id="model" tabindex="0" aria-label="Модель колеса. Вращайте перетаскиванием или стрелками на клавиатуре."></canvas>
+    <button class="expand" type="button" aria-label="Увеличить область просмотра" aria-pressed="false">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+    </button>
+    <div class="zoom" hidden>
+      <button data-zoom="out" aria-label="Отдалить">−</button>
+      <button data-zoom="reset" aria-label="Сбросить ракурс"><svg class="icon" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2.5 7"/></svg></button>
+      <button data-zoom="in" aria-label="Приблизить">+</button>
+    </div>
+    <span id="hint" role="status">Загрузка модели…</span>
+  </div>
+  <div class="spec">
+    <h3 id="part-title">Колесо в сборе</h3>
+    <p id="part-note">Покрутите колесо и раздвиньте детали, чтобы увидеть, как шина садится на обод диска.</p>
+    <div class="slider">
+      <label for="setting">Разборка</label><output for="setting">0%</output>
+      <input id="setting" type="range" min="0" max="100" step="1" value="0">
+      <div class="scale"><span>В сборе</span><span>По частям</span></div>
+    </div>
+    <p id="reading" aria-live="polite"></p>
+    <button id="part-action" class="link" data-estimate="0">Рассчитать стоимость <svg class="icon"><use href="#arrow"/></svg></button>
+  </div>
+</div>
 </section>
 <section id="calculator"><div class="wrap block">
 <h2>Калькулятор стоимости</h2>
@@ -81,15 +123,51 @@
 <label class="field">Услуга<select id="service"></select></label>
 <fieldset id="car"><legend>Тип автомобиля</legend><div class="choice"><button class="selected" aria-pressed="true">Легковой</button><button aria-pressed="false">Кроссовер / внедорожник</button></div></fieldset>
 <fieldset><legend>Диаметр диска</legend><div class="choice" id="sizes"></div></fieldset>
+<a href="#guide" class="guide-link"><span aria-hidden="true">?</span> Где найти диаметр диска?</a>
 </div>
 <div class="estimate"><div class="estimate-label"></div><strong id="total" aria-live="polite"></strong><p id="included"></p><button class="btn" id="book-estimate">Записаться на услугу <svg class="icon"><use href="#arrow"/></svg></button></div>
 </div>
+<div class="guide" id="guide">
+  <div class="guide-art"><img src="public/assets/guide.webp" loading="lazy" width="1200" height="800" alt="На боковине шины указано 225/45 R17"></div>
+  <div class="guide-copy">
+    <h3>Как читать маркировку шины</h3>
+    <p>Посмотрите на боковину шины. Для расчёта нужны цифры после буквы R.</p>
+    <div class="marking" role="group" aria-label="Разбор размера шины">
+      <button data-mark="width" aria-pressed="false" aria-label="225 — ширина">225</button><span>/</span><button data-mark="profile" aria-pressed="false" aria-label="45 — профиль">45</button><button data-mark="diameter" aria-pressed="true" aria-label="R17 — диаметр диска">R17</button>
+    </div>
+    <div id="mark-description" aria-live="polite">17 — диаметр диска в дюймах. Буква R обозначает радиальную конструкцию шины.</div>
+    <button class="link" id="apply-size">Выбрать R17 в калькуляторе <svg class="icon"><use href="#arrow"/></svg></button>
+  </div>
+</div>
 </div></section>
-<section class="wrap block about" id="about"><img loading="lazy" src="public/assets/shop.webp" alt="Мастер за работой в сервисном центре APEX">
-<div><h2>Шинный центр APEX</h2>
-<p>В нашем сервисе на Автозаводской обслуживаем легковые автомобили, кроссоверы и внедорожники с колёсами от R13 до R24.</p>
-<p>Перед началом работ мастер осмотрит шины и диски, объяснит, что нужно сделать, и согласует с вами стоимость. После установки проверит давление в шинах и затяжку крепежа.</p>
-<button class="link" data-book>Выбрать время <svg class="icon"><use href="#arrow"/></svg></button></div>
+<section class="wrap block compare" id="about">
+  <div class="compare-copy">
+    <h2>Что менять к сезону?</h2>
+    <p>Выберите, как хранится второй комплект. От этого зависит объём работ и цена.</p>
+    <div class="comparison" role="group" aria-label="Второй комплект">
+      <button data-kit="0" aria-pressed="true">Шины без дисков</button>
+      <button data-kit="4" aria-pressed="false">Колёса в сборе</button>
+    </div>
+    <div id="kit-result" aria-live="polite"></div>
+    <button class="link" id="kit-price" data-estimate="0">Рассчитать стоимость <svg class="icon"><use href="#arrow"/></svg></button>
+  </div>
+  <div class="assembly">
+    <img src="public/assets/separate.webp" loading="lazy" width="1152" height="810" alt="Шина и диск по отдельности">
+    <img src="public/assets/complete.webp" loading="lazy" width="1152" height="810" alt="Готовое колесо с установленной шиной" aria-hidden="true">
+  </div>
+</section>
+<section class="wrap block faq" id="faq">
+  <div><h2>Перед визитом</h2>
+  <p>Шинный центр APEX<br>Москва, ул. Автозаводская, 23<br>Ежедневно с 09:00 до 21:00</p>
+  <button class="link" data-book>Выбрать время <svg class="icon"><use href="#arrow"/></svg></button></div>
+  <div class="answers">
+    <details open><summary>Что взять с собой?</summary><p>Для сезонной замены привезите второй комплект шин или колёс. Если на колёсах стоят секретки, положите ключ-переходник на видное место. Для второго комплекта дисков могут понадобиться свои болты или гайки.</p></details>
+    <details><summary>Сколько времени займёт замена?</summary><p>На четыре колеса в сборе закладывайте от 30 минут. Если шины нужно снять с дисков, установить и отбалансировать, ориентируйтесь на 45–60 минут. На работу с низким профилем может уйти больше времени.</p></details>
+    <details><summary>Когда нужна балансировка?</summary><p>После монтажа шины на диск колесо нужно отбалансировать. Если руль вибрирует на скорости или после попадания в яму, начните с осмотра шин и дисков. Причиной может быть повреждение колеса.</p></details>
+    <details><summary>Что делать, если шина теряет давление?</summary><p>При заметной потере давления остановитесь в безопасном месте. Движение на спущенном колесе может повредить боковину. В мастерской проверим протектор, вентиль и место прилегания шины к диску. Возможность ремонта определим после осмотра изнутри.</p></details>
+    <details><summary>Как сдать шины на хранение?</summary><p>Привезите комплект без дисков. Мастер осмотрит каждую шину, отметит положение на автомобиле и внесёт размер и состояние в договор. Цена в калькуляторе указана за четыре шины на шесть месяцев.</p></details>
+    <details><summary>На что распространяется гарантия?</summary><p>На работы действует гарантия 30 дней. Если после визита появилась вибрация или колесо начало терять давление, сообщите дату визита и приезжайте на проверку. Новые проколы и повреждения от ударов в гарантию не входят.</p></details>
+  </div>
 </section>
 </main>
 <footer id="contacts"><div class="wrap">
